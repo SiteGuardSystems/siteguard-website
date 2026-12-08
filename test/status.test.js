@@ -42,14 +42,16 @@ builds.formsOpen = await buildWith(["--app-status=coming_soon", "--beta=false"])
 test.after(async () => { for (const b of Object.values(builds)) await rm(b.dir, { recursive: true, force: true }); });
 
 const isAppPage = (f) => /^(app|audit)\//.test(f) || f === "index.html";
-// Launch prices from Packages and Pricing Rev06 (ex GST): none may show while coming soon.
-const APP_PRICES = /\$\s?(196|271|496|910|1,?279|1,?757|75)\b/;
+// Launch prices from Packages and Pricing Rev08 (ex GST): none may show while coming soon.
+const APP_PRICES = /\$\s?(161|236|456|700|1,?155|1,?585|75)\b/;
 
 // A FORMS pack's own price can equal an app price (Packs Rev09: Builder Light Commercial is
 // $196 a month), so on the FORMS shop pages the packs' own prices are taken out first.
 const FORMS_CAT = JSON.parse(readFileSync(new URL("../data/catalogue.json", import.meta.url), "utf8"));
 const FORMS_PRICES = new Set(FORMS_CAT.packs.filter((p) => p.group !== "app" && p.prices)
-  .flatMap((p) => [p.prices.one_off, p.prices.annual, p.prices.monthly]).filter(Number.isInteger));
+  .flatMap((p) => [p.prices.one_off, p.prices.annual, p.prices.monthly,
+    // the shop's "$X more over a year" line (monthly x 12 less annual), e.g. Builder Domestic $161 at Rev09
+    p.prices.monthly * 12 - p.prices.annual]).filter(Number.isInteger));
 const withoutFormsPrices = (f, text) => (f.startsWith("forms/")
   ? text.replace(/\$\s?(\d{1,3}(?:,\d{3})*|\d+)\b/g, (m, n) => (FORMS_PRICES.has(Number(n.replace(/,/g, ""))) ? " " : m))
   : text);
@@ -100,8 +102,8 @@ test("presale: pre-launch lines say founding places are on sale", () => {
   assert.ok(pages.get("audit/index.html").includes(`data-status-copy>Launching ${opens}.`));
   assert.ok(pages.has("app/pricing/index.html") && pages.has("app/founding-offer/index.html"));
   const pricing = pages.get("app/pricing/index.html");
-  for (const p of ["A$196", "A$271", "A$496", "A$910", "A$1,279", "A$1,757", "A$75"]) assert.ok(pricing.includes(`${p} a month <small>+GST</small>`), p);
-  assert.match(pages.get("app/trade-packages/concrete/index.html"), /A\$196 a month <small>\+GST<\/small>/);
+  for (const p of ["A$161", "A$236", "A$456", "A$700", "A$1,155", "A$1,585", "A$75"]) assert.ok(pricing.includes(`${p} a month <small>+GST</small>`), p);
+  assert.match(pages.get("app/trade-packages/concrete/index.html"), /A\$161 a month <small>\+GST<\/small>/);
   assert.match(pages.get("audit/index.html"), /A\$75 a month <small>\+GST<\/small>/);
   assert.match(pages.get("index.html"), /class="cart-link nav-status" href="\/app\/founding-offer\/">Founding places</);
 });
