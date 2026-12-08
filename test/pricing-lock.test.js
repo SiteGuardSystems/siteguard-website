@@ -198,7 +198,7 @@ describe("rendered prices: what a visitor sees", () => {
     for (const [id, { app_prices: a }] of Object.entries(APP.products)) {
       assert.ok(founding.includes(`${moneyCents(a.founding_prepay_cents)}${id === appProductId.audit ? " a seat" : ""} for the first year`), `${id}: founding price ${moneyCents(a.founding_prepay_cents)}`);
     }
-    assert.ok(founding.includes("A$1,999.20 for the first year"), "the prepayment Stripe takes, not a rounded figure");
+    assert.ok(founding.includes("A$1,642.20 for the first year"), "the prepayment Stripe takes, not a rounded figure");
     assert.match(founding, /data-app-checkout="founding"/);
   });
 

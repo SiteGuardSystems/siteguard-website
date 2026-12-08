@@ -32,7 +32,7 @@ test("the App pages' prices equal the catalogue's group app", () => {
   assert.deepEqual(appPriceDrift(app, cat), []);
   const bad = structuredClone(app);
   bad.levels[0].price_month += 1;
-  assert.match(appPriceDrift(bad, cat)[0], /app:trade:domestic at 197 a month, catalogue\.json at 196/);
+  assert.match(appPriceDrift(bad, cat)[0], /app:trade:domestic at 162 a month, catalogue\.json at 161/);
   const none = { ...cat, packs: cat.packs.filter((p) => p.id !== "app:audit:seat") };
   assert.match(appPriceDrift(app, none)[0], /no app product app:audit:seat/);
 });
