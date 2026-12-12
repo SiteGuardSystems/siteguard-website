@@ -9,9 +9,9 @@
     "description": "About SiteGuard from SiteGuard Education: Who we are and how SiteGuard Systems and SiteGuard FORMS work.",
     "module": "education"
   },
-  "education-how-tos": {
-    "title": "How-tos: SiteGuard Education videos",
-    "description": "How-tos from SiteGuard Education: Short walk-throughs of the documents and the systems behind them.",
+  "education-inductions": {
+    "title": "Inductions: SiteGuard Education videos",
+    "description": "Inductions from SiteGuard Education: Site and workplace induction videos.",
     "module": "education"
   },
   "education-toolbox-talks": {
@@ -19,9 +19,14 @@
     "description": "Toolbox talks from SiteGuard Education: Ready-to-run toolbox talks for site crews.",
     "module": "education"
   },
-  "education-inductions": {
-    "title": "Inductions: SiteGuard Education videos",
-    "description": "Inductions from SiteGuard Education: Site and workplace induction videos.",
+  "education-features": {
+    "title": "Features: SiteGuard Education videos",
+    "description": "Features from SiteGuard Education: Longer videos on the issues that matter on site.",
+    "module": "education"
+  },
+  "education-how-tos": {
+    "title": "How-tos: SiteGuard Education videos",
+    "description": "How-tos from SiteGuard Education: Short walk-throughs of the documents and the systems behind them.",
     "module": "education"
   },
   "consulting": {
