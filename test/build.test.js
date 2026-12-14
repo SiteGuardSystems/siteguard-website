@@ -190,9 +190,10 @@ test("Register interest: posts to /api/lead as app-interest with App / Audit / b
   assert.match(html, /name="website"/); // honeypot
 });
 
-test("S25: while FORMS is browse only, /forms and /forms/* go to the same path on the storefront", async () => {
+test("S25: while the shop isn't open here, /forms and /forms/* go to the same path on the storefront", async () => {
   const r = await readFile(path.join(DIST, "_redirects"), "utf8");
-  const browse = MODE.beta;
+  // Browse only (beta), or out of beta with checkout off (L4, 14 Dec 2026): the shop isn't here either way.
+  const browse = !(MODE.beta === false && MODE.checkout === true);
   for (const [from, to] of formsRedirects()) {
     const line = `${from} ${to} 301`;
     if (browse) assert.ok(r.split("\n").includes(line), line);

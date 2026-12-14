@@ -34,6 +34,12 @@ execFileSync(process.execPath, [path.join(ROOT, "build.mjs"), "--beta=false", "-
 const shopServer = serve(SHOP_DIST);
 await new Promise((r) => shopServer.listen(0, r));
 const shop = `http://127.0.0.1:${shopServer.address().port}`;
+// The beta build (browse only), whatever the vendored switch says (L4, 14 Dec 2026: beta is off).
+const BETA_DIST = await mkdtemp(path.join(tmpdir(), "sg-e2e-beta-"));
+execFileSync(process.execPath, [path.join(ROOT, "build.mjs"), "--beta=true"], { env: { ...process.env, DIST_DIR: BETA_DIST }, stdio: "ignore" });
+const betaServer = serve(BETA_DIST);
+await new Promise((r) => betaServer.listen(0, r));
+const betaBase = `http://127.0.0.1:${betaServer.address().port}`;
 const exe = process.env.CHROMIUM_PATH ?? (existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined);
 const browser = await chromium.launch(exe ? { executablePath: exe } : {});
 const errors = [];
@@ -103,14 +109,14 @@ try {
   assert.equal(posted.consent_wording, "");
   assert.deepEqual(errors, []);
 
-  // ---- Dan, 1 Nov 2026 (#94): FORMS in beta (the default build): the shop is
+  // ---- Dan, 1 Nov 2026 (#94): FORMS in beta (a --beta=true build): the shop is
   // browsable here, the single-documents list loads, and nothing can be bought.
-  await page.goto(base + "/forms/documents/");
+  await page.goto(betaBase + "/forms/documents/");
   await page.locator("[data-doc-table] tbody tr").first().waitFor();
   assert.equal(await page.locator("[data-add-doc]:visible, [data-add-pack]:visible").count(), 0, "no Add buttons in beta");
   assert.ok(await page.locator("[data-beta-notice]").isVisible(), "beta notice on the shop");
   assert.ok(!(await page.locator("#site-nav [data-cart]").isVisible()), "no cart in beta");
-  await page.goto(base + "/forms/builder-packs/");
+  await page.goto(betaBase + "/forms/builder-packs/");
   assert.equal(await page.locator("[data-add-pack], [data-add-doc]").count(), 0, "no buy buttons on the pack pages in beta");
   assert.deepEqual(errors, []);
 
@@ -230,4 +236,4 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log("e2e: all checks passed");
-} finally { await browser.close(); server.close(); shopServer.close(); await rm(SHOP_DIST, { recursive: true, force: true }); }
+} finally { await browser.close(); server.close(); shopServer.close(); betaServer.close(); await rm(SHOP_DIST, { recursive: true, force: true }); await rm(BETA_DIST, { recursive: true, force: true }); }

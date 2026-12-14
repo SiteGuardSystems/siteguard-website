@@ -23,11 +23,14 @@ async function buildWith(args) {
 const read = (dir, rel) => readFile(path.join(dir, rel), "utf8");
 const has = (dir, rel) => existsSync(path.join(dir, rel));
 
-const off = await buildWith([]);
+// L4 (14 Dec 2026): the vendored storefront switch is now beta false, so the
+// beta builds are explicit; "def" is the real default build.
+const off = await buildWith(["--beta=true"]);
+const def = await buildWith([]);
 const betaOn = await buildWith(["--beta=true", "--checkout=true"]);
 const on = await buildWith(["--beta=false", "--checkout=true"]);
 const openNoCheckout = await buildWith(["--beta=false", "--checkout=false"]);
-test.after(async () => { for (const d of [off, betaOn, on, openNoCheckout]) await rm(d, { recursive: true, force: true }); });
+test.after(async () => { for (const d of [off, def, betaOn, on, openNoCheckout]) await rm(d, { recursive: true, force: true }); });
 const cat = JSON.parse(await readFile(path.join(ROOT, "data/catalogue.json"), "utf8"));
 const SHOP_PAGES = ["forms/index.html", "forms/trade-packs/index.html", "forms/builder-packs/index.html", "forms/management-systems/index.html",
   "forms/specialist-packs/index.html", "forms/documents/index.html", "forms/subscriptions/index.html", "forms/how-ordering-works/index.html", "forms/faq/index.html"];
@@ -41,7 +44,7 @@ const allHtml = async (dir) => {
 // Dan, 1 Nov 2026 (#94): one beta switch. With beta true (the storefront's
 // switch, vendored here), the Systems site shows the FORMS shop to browse, with
 // no buy button, cart or checkout anywhere, whatever "checkout" says.
-test("FORMS in beta (the default, and with checkout on): the shop shows to browse; no buy, cart or checkout", async () => {
+test("FORMS in beta (checkout off as data/site-mode.json says, and with checkout on): the shop shows to browse; no buy, cart or checkout", async () => {
   assert.equal(JSON.parse(await readFile(path.join(ROOT, "data/site-mode.json"), "utf8")).checkout ?? false, false);
   for (const d of [off, betaOn]) {
     for (const rel of SHOP_PAGES) assert.ok(has(d, rel), rel);
@@ -74,6 +77,21 @@ test("FORMS in beta (the default, and with checkout on): the shop shows to brows
 test("FORMS out of beta with checkout off: no shop here, the menu links to the FORMS site", async () => {
   assert.ok(!has(openNoCheckout, "forms/index.html") && !has(openNoCheckout, "cart/index.html"));
   assert.ok((await read(openNoCheckout, "index.html")).includes('<a href="https://www.siteguardforms.com.au/">SiteGuard FORMS</a>'));
+  // L4: with no shop here, /forms and /forms/* still go to the storefront (no 404s on old links).
+  const r = (await read(openNoCheckout, "_redirects")).split("\n");
+  assert.ok(r.includes("/forms https://www.siteguardforms.com.au/ 301") && r.includes("/forms/* https://www.siteguardforms.com.au/:splat 301"));
+});
+
+test("L4: the default build follows the vendored storefront switch (beta false, checkout off): no shop, no beta label, /forms redirected", async () => {
+  const { loadSiteMode } = await import("../scripts/lib/site-mode.mjs");
+  const { mode } = await loadSiteMode(ROOT);
+  if (mode.beta !== false || mode.checkout !== false) return;
+  assert.ok(!has(def, "forms/index.html") && !has(def, "cart/index.html"));
+  for (const [f, html] of await allHtml(def)) {
+    assert.ok(!html.includes('class="forms-soon">(beta)'), `${f}: FORMS still marked beta`);
+    assert.ok(!/data-add-(?:pack|doc)=|data-checkout\b/.test(html), `${f}: a buy control with checkout off`);
+  }
+  assert.ok((await read(def, "_redirects")).includes("/forms/* https://www.siteguardforms.com.au/:splat 301"));
 });
 
 test("checkout on: the FORMS shop renders under /forms/, every page canonical on the FORMS site", async () => {
