@@ -232,7 +232,8 @@ const browseOnly = () => shopShown(MODE) && !shopOn(MODE);
 // S25 (audit queue Rev01): while FORMS is browse only (beta), this site's old /forms/ pages send
 // people to the storefront, where the shop, its prices and its consent-recording interest form
 // live. Each page goes to the same path there (the shop pages' canonical). The redirect stops
-// as soon as the shop opens here (beta off and checkout on).
+// as soon as the shop opens here (beta off and checkout on). L4 (14 Dec 2026): it also stays
+// while FORMS is out of beta but checkout is off here, when no /forms/ page is built at all.
 export const formsRedirects = (forms = FORMS) => [["/forms", `${forms}/`], ["/forms/*", `${forms}/:splat`]];
 const BUY_CONTROL = /<button\b[^>]*\bdata-add-(?:pack|doc)=[^>]*>[\s\S]*?<\/button>|<a\b[^>]*\bdata-preview-disabled\b[^>]*>[\s\S]*?<\/a>/g;
 export const withoutBuyControls = (html) => html.replace(BUY_CONTROL, "");
@@ -1048,7 +1049,7 @@ async function main() {
   Cache-Control: public, max-age=3600
 `);
   for (const [from, to] of REDIRECTS) if (!urls.has(to.replace(/:splat$/, ""))) problems.push(`_redirects: ${from} goes to ${to}, which isn't a page`);
-  await writeFile(path.join(DIST, "_redirects"), [...REDIRECTS, ...(browseOnly() ? formsRedirects() : [])].map(([from, to]) => `${from} ${to} 301`).join("\n") + "\n");
+  await writeFile(path.join(DIST, "_redirects"), [...REDIRECTS, ...(!shopOn(MODE) ? formsRedirects() : [])].map(([from, to]) => `${from} ${to} 301`).join("\n") + "\n");
   console.log(`Built ${pages.length} pages into dist/`);
   if (EDU) console.log(`  ${educationSummary(EDU)}`);
   const blocking = problems.filter((p) => PRODUCTION || !/open item/.test(p));
